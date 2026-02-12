@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -20,7 +21,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                 case 0: case 1: t = op; break;
                 case 4: _.label++; return { value: op[1], done: false };
                 case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                case 7: op = _.trys.pop(); _.trys.pop(); continue;
                 default:
                     if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
                     if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
@@ -84,11 +85,23 @@ function main() {
                     server.addResource(sceneStructureResource);
                     server.addResource(scriptResource);
                     server.addResource(scriptMetadataResource);
+                    // Start the server first
+                    server.start({
+                        transportType: 'stdio',
+                    });
+                    console.error('Godot MCP server started');
                     _a.label = 1;
                 case 1:
                     _a.trys.push([1, 3, , 4]);
                     godot = getGodotConnection();
-                    return [4 /*yield*/, godot.connect()];
+                    return [4 /*yield*/, Promise.race([
+                            godot.connect(),
+                            new Promise(function (_, reject) {
+                                return setTimeout(function () {
+                                    return reject(new Error('Connection timeout'));
+                                }, 3000);
+                            })
+                        ])];
                 case 2:
                     _a.sent();
                     console.error('Successfully connected to Godot WebSocket server');
@@ -100,11 +113,6 @@ function main() {
                     console.warn('Will retry connection when commands are executed');
                     return [3 /*break*/, 4];
                 case 4:
-                    // Start the server
-                    server.start({
-                        transportType: 'stdio',
-                    });
-                    console.error('Godot MCP server started');
                     cleanup = function () {
                         console.error('Shutting down Godot MCP server...');
                         var godot = getGodotConnection();

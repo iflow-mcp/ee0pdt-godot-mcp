@@ -6,24 +6,24 @@ import { editorTools } from './tools/editor_tools.js';
 import { getGodotConnection } from './utils/godot_connection.js';
 
 // Import resources
-import { 
-  sceneListResource, 
-  sceneStructureResource 
+import {
+  sceneListResource,
+  sceneStructureResource
 } from './resources/scene_resources.js';
-import { 
-  scriptResource, 
+import {
+  scriptResource,
   scriptListResource,
-  scriptMetadataResource 
+  scriptMetadataResource
 } from './resources/script_resources.js';
-import { 
+import {
   projectStructureResource,
   projectSettingsResource,
-  projectResourcesResource 
+  projectResourcesResource
 } from './resources/project_resources.js';
-import { 
+import {
   editorStateResource,
   selectedNodeResource,
-  currentScriptResource 
+  currentScriptResource
 } from './resources/editor_resources.js';
 
 /**
@@ -57,23 +57,30 @@ async function main() {
   server.addResource(scriptResource);
   server.addResource(scriptMetadataResource);
 
-  // Try to connect to Godot
+  // Start the server first
+  server.start({
+    transportType: 'stdio',
+  });
+
+  console.error('Godot MCP server started');
+
+  // Try to connect to Godot in the background (non-blocking)
+  // Use a short timeout to avoid blocking MCP initialization
   try {
     const godot = getGodotConnection();
-    await godot.connect();
+    // Create a race between connection and a timeout
+    await Promise.race([
+      godot.connect(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Connection timeout')), 3000)
+      )
+    ]);
     console.error('Successfully connected to Godot WebSocket server');
   } catch (error) {
     const err = error as Error;
     console.warn(`Could not connect to Godot: ${err.message}`);
     console.warn('Will retry connection when commands are executed');
   }
-
-  // Start the server
-  server.start({
-    transportType: 'stdio',
-  });
-
-  console.error('Godot MCP server started');
 
   // Handle cleanup
   const cleanup = () => {
